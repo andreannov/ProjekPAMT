@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "815212114030",
+    "project_id": "pamt-da5b2",
+    "storage_bucket": "pamt-da5b2.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:815212114030:android:9fb388144f21453fd4b67f",
+        "android_client_info": {
+          "package_name": "com.example.testing"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCvc5Wpap7d6dBfK-VDSsom4mjzkqtc_e0"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
