@@ -31,6 +31,9 @@ fun BookListScreen(
     val loading by viewModel.loading.collectAsState()
     val error by viewModel.error.collectAsState()
 
+    var selectedTab by remember { mutableStateOf(0) }
+    val tabs = listOf("Buku", "Kategori", "Profile")
+
     LaunchedEffect(Unit) {
         viewModel.loadBooks()
         viewModel.loadCategories()
@@ -42,8 +45,11 @@ fun BookListScreen(
                 title = { Text("Daftar Buku") },
                 actions = {
                     IconButton(onClick = {
+                        viewModel.clearListeners()
                         authViewModel.signOut()
-                        navController.navigate("login") { popUpTo("books") { inclusive = true } }
+                        navController.navigate("login") {
+                            popUpTo("books") { inclusive = true }
+                        }
                     }) {
                         Icon(Icons.Default.Logout, contentDescription = "Logout")
                     }
@@ -54,30 +60,75 @@ fun BookListScreen(
             )
         }
     ) { innerPadding ->
-        Box(modifier = Modifier.padding(innerPadding)) {
+
+        Column(
+            modifier = Modifier
+                .padding(innerPadding)
+                .fillMaxSize()
+        ) {
+
+            TabRow(selectedTabIndex = selectedTab) {
+                tabs.forEachIndexed { index, title ->
+                    Tab(
+                        selected = selectedTab == index,
+                        onClick = {
+                            selectedTab = index
+                            when (index) {
+                                1 -> navController.navigate("categories")
+                                2 -> navController.navigate("profile")
+                            }
+                        },
+                        text = { Text(title) }
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(8.dp))
             when {
-                loading -> CircularProgressIndicator(Modifier.align(Alignment.Center))
-                error != null -> Text(error ?: "Error", modifier = Modifier.align(Alignment.Center))
-                else -> {
-                    LazyColumn {
-                        items(books) { book ->
-                            val categoryName = categories.find { it.id == book.categoryId }?.name ?: "Tidak ada kategori"
-                            ListItem(
-                                headlineContent = { Text(book.title) },
-                                supportingContent = { Text("${book.author} • $categoryName") },
-                                trailingContent = {
-                                    IconButton(onClick = {
-                                        viewModel.deleteBook(book.id) { success -> if (success) viewModel.loadBooks() }
-                                    }) {
-                                        Icon(Icons.Default.Delete, contentDescription = "Delete", tint = Color.Red)
+                loading -> Box(
+                    Modifier.fillMaxSize(),
+                    contentAlignment = Alignment.Center
+                ) {
+                    CircularProgressIndicator()
+                }
+
+                error != null -> Box(
+                    Modifier.fillMaxSize(),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(error ?: "Terjadi kesalahan")
+                }
+
+                else -> LazyColumn(
+                    modifier = Modifier.fillMaxSize()
+                ) {
+                    items(books) { book ->
+                        val categoryName = categories.find { it.id == book.categoryId }?.name
+                            ?: "Tidak ada kategori"
+
+                        ListItem(
+                            headlineContent = { Text(book.title) },
+                            supportingContent = { Text("${book.author} • $categoryName") },
+                            trailingContent = {
+                                IconButton(onClick = {
+                                    viewModel.deleteBook(book.id) { success ->
+                                        if (success) viewModel.loadBooks()
                                     }
-                                },
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clickable { navController.navigate("bookEdit/${book.id}") }
-                            )
-                            Divider()
-                        }
+                                }) {
+                                    Icon(
+                                        Icons.Default.Delete,
+                                        contentDescription = "Delete",
+                                        tint = Color.Red
+                                    )
+                                }
+                            },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable {
+                                    navController.navigate("bookEdit/${book.id}")
+                                }
+                        )
+                        Divider()
                     }
                 }
             }

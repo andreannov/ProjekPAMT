@@ -5,6 +5,7 @@ import com.example.testing.data.model.Book
 import com.example.testing.data.model.Category
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.ListenerRegistration
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 
@@ -24,11 +25,12 @@ class BookViewModel : ViewModel() {
 
     val loading = MutableStateFlow(false)
     val error = MutableStateFlow<String?>(null)
-
+    private var bookListener: ListenerRegistration? = null
     fun loadBooks() {
         val userId = auth.currentUser?.uid ?: return
+        bookListener?.remove()
         loading.value = true
-        db.collection("books")
+        bookListener = db.collection("books")
             .whereEqualTo("userId", userId)
             .addSnapshotListener { value, e ->
                 loading.value = false
@@ -36,12 +38,15 @@ class BookViewModel : ViewModel() {
                     error.value = e.message
                     return@addSnapshotListener
                 }
+
                 val list = value?.documents?.mapNotNull { doc ->
                     doc.toObject(Book::class.java)?.copy(id = doc.id)
                 } ?: emptyList()
+
                 _books.value = list
             }
     }
+
 
     fun loadBookById(bookId: String) {
         db.collection("books").document(bookId)
@@ -54,8 +59,6 @@ class BookViewModel : ViewModel() {
             }
     }
 
-    // Note: We keep categories here too so BookListScreen can easily show category names.
-    // CategoryViewModel is authoritative for CRUD; BookViewModel will not manage add/update for categories.
     fun loadCategories() {
         db.collection("categories")
             .get()
@@ -95,5 +98,10 @@ class BookViewModel : ViewModel() {
             .set(data, com.google.firebase.firestore.SetOptions.merge())
             .addOnSuccessListener { onResult(true) }
             .addOnFailureListener { onResult(false) }
+    }
+
+    fun clearListeners() {
+        bookListener?.remove()
+        bookListener = null
     }
 }

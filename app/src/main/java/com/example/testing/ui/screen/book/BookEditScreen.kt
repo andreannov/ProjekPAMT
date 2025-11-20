@@ -3,15 +3,11 @@ package com.example.testing.ui.screen.book
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import com.example.testing.ui.viewmodel.BookViewModel
-import com.example.testing.ui.viewmodel.CategoryViewModel
 import com.example.testing.data.model.Category
-import kotlinx.coroutines.launch
-
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun BookEditScreen(
@@ -25,7 +21,6 @@ fun BookEditScreen(
     var title by remember { mutableStateOf("") }
     var author by remember { mutableStateOf("") }
 
-    // dropdown
     var expanded by remember { mutableStateOf(false) }
     var selectedCategory by remember { mutableStateOf<Category?>(null) }
 

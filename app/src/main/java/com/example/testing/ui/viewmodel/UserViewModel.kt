@@ -34,8 +34,30 @@ class UserViewModel(private val repo: UserRepository = UserRepository()): ViewMo
         }
     }
 
-    // 👇 Tambahkan ini agar data user lama tidak tersisa
     fun clearUser() {
         _user.value = null
     }
+
+    fun deleteAccount(onResult: (Boolean) -> Unit) {
+        val auth = FirebaseAuth.getInstance()
+        val uid = auth.currentUser?.uid ?: return
+
+        viewModelScope.launch {
+            try {
+                repo.deleteUser(uid)
+                auth.currentUser?.delete()
+                    ?.addOnSuccessListener {
+                        _user.value = null
+                        onResult(true)
+                    }
+                    ?.addOnFailureListener {
+                        onResult(false)
+                    }
+
+            } catch (e: Exception) {
+                onResult(false)
+            }
+        }
+    }
 }
+

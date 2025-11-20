@@ -7,29 +7,45 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
+import com.example.testing.data.model.User
 import com.example.testing.ui.viewmodel.AuthViewModel
+import com.example.testing.ui.viewmodel.UserViewModel
+import com.google.firebase.auth.FirebaseAuth
 
 @Composable
-fun RegisterScreen(navController: NavController, authViewModel: AuthViewModel = AuthViewModel()) {
+fun RegisterScreen(
+    navController: NavController,
+    authViewModel: AuthViewModel,
+    userViewModel: UserViewModel
+) {
+    var name by remember { mutableStateOf("") }
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
-    var error by remember { mutableStateOf<String?>(null) }
+    var confirmPassword by remember { mutableStateOf("") }
+    var errorMessage by remember { mutableStateOf<String?>(null) }
 
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .padding(32.dp),
+            .padding(16.dp),
         verticalArrangement = Arrangement.Center
     ) {
+
         Text("Register", style = MaterialTheme.typography.titleLarge)
         Spacer(Modifier.height(16.dp))
 
         OutlinedTextField(
+            value = name,
+            onValueChange = { name = it },
+            label = { Text("Nama Lengkap") },
+            modifier = Modifier.fillMaxWidth()
+        )
+
+        Spacer(Modifier.height(8.dp))
+
+        OutlinedTextField(
             value = email,
-            onValueChange = {
-                email = it
-                error = null
-            },
+            onValueChange = { email = it },
             label = { Text("Email") },
             modifier = Modifier.fillMaxWidth()
         )
@@ -38,57 +54,84 @@ fun RegisterScreen(navController: NavController, authViewModel: AuthViewModel = 
 
         OutlinedTextField(
             value = password,
-            onValueChange = {
-                password = it
-                error = null
-            },
+            onValueChange = { password = it },
             label = { Text("Password") },
-            visualTransformation = PasswordVisualTransformation(),
-            modifier = Modifier.fillMaxWidth()
+            modifier = Modifier.fillMaxWidth(),
+            visualTransformation = PasswordVisualTransformation()
         )
 
-        Spacer(Modifier.height(16.dp))
+
+        Spacer(Modifier.height(8.dp))
+
+        OutlinedTextField(
+            value = confirmPassword,
+            onValueChange = { confirmPassword = it },
+            label = { Text("Konfirmasi Password") },
+            modifier = Modifier.fillMaxWidth(),
+            visualTransformation = PasswordVisualTransformation()
+        )
+
+
+        Spacer(Modifier.height(12.dp))
+
+        if (errorMessage != null) {
+            Text(
+                text = errorMessage ?: "",
+                color = MaterialTheme.colorScheme.error,
+                modifier = Modifier.padding(bottom = 12.dp)
+            )
+        }
 
         Button(
             onClick = {
-                val cleanEmail = email.trim()
-                val cleanPassword = password.trim()
-
-                // Validasi email
-                if (!android.util.Patterns.EMAIL_ADDRESS.matcher(cleanEmail).matches()) {
-                    error = "Email tidak valid."
+                if (name.isBlank()) {
+                    errorMessage = "Nama tidak boleh kosong"
+                    return@Button
+                }
+                if (password != confirmPassword) {
+                    errorMessage = "Password dan konfirmasi tidak sama"
                     return@Button
                 }
 
-                // Validasi password minimal 6 karakter (Firebase rule)
-                if (cleanPassword.length < 6) {
-                    error = "Password minimal 6 karakter."
-                    return@Button
-                }
-
-                println("EMAIL=[$cleanEmail] PASSWORD=[$cleanPassword]")
-
-                authViewModel.register(cleanEmail, cleanPassword) { success, message ->
+                authViewModel.register(email, password) { success, message ->
                     if (success) {
-                        navController.navigate("login") {
-                            popUpTo("register") { inclusive = true }
+                        val uid = FirebaseAuth.getInstance().currentUser!!.uid
+                        val newUser = User(
+                            uid = uid,
+                            email = email,
+                            name = name
+                        )
+                        userViewModel.addUser(newUser) {
+                            navController.navigate("login") {
+                                popUpTo("register") { inclusive = true }
+                            }
                         }
+
                     } else {
-                        error = message
+                        val msg = when {
+                            message?.contains("expired") == true ||
+                                    message?.contains("credential") == true ->
+                                "Sesi login bermasalah, coba lagi."
+
+                            else ->
+                                "Register gagal. Cek kembali email & password kamu."
+                        }
+
+                        errorMessage = msg
                     }
                 }
             },
             modifier = Modifier.fillMaxWidth()
         ) {
-            Text("Register")
+            Text("Daftar")
         }
 
-        error?.let {
-            Spacer(Modifier.height(12.dp))
-            Text(it, color = MaterialTheme.colorScheme.error)
-        }
-        TextButton(onClick = { navController.navigate("login") }) {
-            Text("Sudah Punya Akun ? Login")
+        Spacer(Modifier.height(12.dp))
+
+        TextButton(
+            onClick = { navController.navigate("login") }
+        ) {
+            Text("Sudah punya akun? Login")
         }
     }
 }

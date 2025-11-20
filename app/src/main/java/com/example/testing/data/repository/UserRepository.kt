@@ -17,4 +17,8 @@ class UserRepository {
     suspend fun addUser(user: User) {
         usersRef.document(user.uid).set(user, SetOptions.merge()).await()
     }
+
+    suspend fun deleteUser(uid: String) {
+        usersRef.document(uid).delete().await()
+    }
 }
